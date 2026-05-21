@@ -120,8 +120,8 @@
       <p class="section-label">Live-demo</p>
       <h1>Testa verifieringen</h1>
       <p class="hero-lead">
-        Scanna QR-koden nedan med din telefon eller tryck pa knappen for att
-        skicka SMS direkt. Ingen registrering kravs.
+        Skanna QR-koden nedan med din telefon eller tryck på knappen för att
+        skicka SMS direkt. Ingen registrering krävs.
       </p>
     </div>
 
@@ -133,7 +133,7 @@
 
       <div id="result" style="display:none;">
         <h2>Verifiera dig</h2>
-        <p class="demo-subtitle">Scanna QR-koden eller tryck pa knappen nedan</p>
+        <p class="demo-subtitle">Skanna QR-koden eller tryck på knappen nedan</p>
 
         <div class="qr-wrap">
           <img id="r-qr" src="" alt="QR-kod">
@@ -151,7 +151,7 @@
 
         <div class="status-row">
           <span class="spinner" id="r-spinner"></span>
-          <span class="badge badge-blue" id="r-status">Vantar pa SMS...</span>
+          <span class="badge badge-blue" id="r-status">Väntar på SMS...</span>
         </div>
 
         <button class="demo-new-btn" onclick="location.reload()">Ny verifiering</button>
@@ -208,7 +208,7 @@
           spinner.style.display = 'none';
           clearInterval(pollInterval);
         } else if (data.status === 'expired') {
-          badge.textContent = 'Utgangen';
+          badge.textContent = 'Utgången';
           badge.className = 'badge badge-red';
           spinner.style.display = 'none';
           clearInterval(pollInterval);

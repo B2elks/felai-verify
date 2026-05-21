@@ -1,5 +1,6 @@
 import sqlite3
 from datetime import datetime, timedelta
+import uuid
 from config import DATABASE, KNOWN_NUMBER_DAYS
 
 
@@ -32,6 +33,17 @@ def init_db():
             verified_at DATETIME NOT NULL,
             expires_at DATETIME NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS accounts (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            email TEXT DEFAULT '',
+            phone TEXT NOT NULL UNIQUE,
+            api_key TEXT NOT NULL UNIQUE,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_accounts_phone ON accounts(phone);
+        CREATE INDEX IF NOT EXISTS idx_accounts_api_key ON accounts(api_key);
     """)
     conn.commit()
     conn.close()
@@ -104,6 +116,56 @@ def lookup_number(phone):
     ).fetchone()
     conn.close()
     return dict(row) if row else None
+
+
+def create_account(name, email, phone):
+    account_id = uuid.uuid4().hex[:12]
+    api_key = "fv_" + uuid.uuid4().hex
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO accounts (id, name, email, phone, api_key) VALUES (?, ?, ?, ?, ?)",
+        (account_id, name, email, phone, api_key),
+    )
+    conn.commit()
+    conn.close()
+    return {"id": account_id, "name": name, "email": email, "phone": phone, "api_key": api_key}
+
+
+def get_account(account_id):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def get_account_by_phone(phone):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM accounts WHERE phone = ?", (phone,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def get_account_by_api_key(api_key):
+    conn = get_db()
+    row = conn.execute("SELECT * FROM accounts WHERE api_key = ?", (api_key,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def get_account_stats(account_id):
+    conn = get_db()
+    # For now, global stats (per-account tracking comes later)
+    total = conn.execute("SELECT COUNT(*) FROM verifications").fetchone()[0]
+    verified = conn.execute("SELECT COUNT(*) FROM verifications WHERE status = 'verified'").fetchone()[0]
+    conn.close()
+    return {"total": total, "verified": verified}
+
+
+def get_all_accounts():
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM accounts ORDER BY created_at DESC").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
 
 
 def get_stats():

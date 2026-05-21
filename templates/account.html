@@ -2,30 +2,74 @@
 
 {% block title %}Konto — felai.se{% endblock %}
 
+{% block head %}
+<style>
+  .account-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 48px;
+  }
+  .account-header h1 { margin: 0; }
+  .logout-btn {
+    color: var(--muted); text-decoration: none; font-size: 0.9rem;
+    padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-pill);
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .logout-btn:hover { border-color: var(--primary); color: var(--primary); text-decoration: none; }
+  .info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+  }
+  .info-item { font-size: 0.95rem; }
+  .info-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 2px; }
+</style>
+{% endblock %}
+
 {% block content %}
 <section class="section">
   <div class="container">
 
-    <h1 style="margin-bottom: 8px;">Konto</h1>
-    <p style="color: var(--muted); margin-bottom: 48px;">Hantera din API-nyckel och se anvandningsstatistik.</p>
+    <div class="account-header">
+      <div>
+        <h1>Hej, {{ account.name }}</h1>
+        <p style="color: var(--muted);">{{ account.phone }}</p>
+      </div>
+      <a href="/logout" class="logout-btn">Logga ut</a>
+    </div>
 
     <!-- API key -->
     <div style="margin-bottom: 48px;">
       <h2 style="margin-bottom: 12px;">Din API-nyckel</h2>
       <p style="color: var(--muted);">
-        Anvand denna nyckel i <code>Authorization</code>-headern for alla API-anrop.
+        Använd denna nyckel i <code>Authorization</code>-headern för alla API-anrop.
       </p>
-      <div class="secret-box">{{ verify_secret }}</div>
-      <div class="notice">
-        <strong>Demo-lage:</strong> Det finns inga individuella konton an. Alla anvandare delar
-        samma API-nyckel. Kontosystemet kommer i en framtida version.
+      <div class="secret-box">{{ account.api_key }}</div>
+    </div>
+
+    <!-- Account info -->
+    <div style="margin-bottom: 48px;">
+      <h2 style="margin-bottom: 16px;">Kontouppgifter</h2>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">Namn</div>
+          <div>{{ account.name }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Telefon</div>
+          <div>{{ account.phone }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">E-post</div>
+          <div>{{ account.email or '—' }}</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Konto skapat</div>
+          <div>{{ account.created_at }}</div>
+        </div>
       </div>
     </div>
 
     <!-- Stats -->
     <div style="margin-bottom: 48px;">
-      <h2 style="margin-bottom: 12px;">Anvandningsstatistik</h2>
-      <p style="color: var(--muted); margin-bottom: 24px;">Totalt antal verifieringar i systemet.</p>
+      <h2 style="margin-bottom: 12px;">Användningsstatistik</h2>
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-value">{{ stats.total }}</div>
@@ -33,11 +77,7 @@
         </div>
         <div class="stat-card">
           <div class="stat-value">{{ stats.verified }}</div>
-          <div class="stat-label">Slutforda</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value">{{ stats.cached }}</div>
-          <div class="stat-label">Cachade nummer</div>
+          <div class="stat-label">Slutförda</div>
         </div>
       </div>
     </div>
@@ -50,13 +90,11 @@
         <span>cURL</span>
       </div>
       <pre><code>curl -X POST https://felai.se/api/verify \
-  -H "Authorization: Bearer {{ verify_secret }}" \
+  -H "Authorization: Bearer {{ account.api_key }}" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Anna Svensson"}'</code></pre>
-
+  -d '{"name": "Anna Svensson", "phone": "+46701234567"}'</code></pre>
       <p>
-        Las <a href="/docs">dokumentationen</a> for fler exempel och en komplett
-        API-referens.
+        Läs <a href="/docs">dokumentationen</a> för fler exempel.
       </p>
     </div>
 

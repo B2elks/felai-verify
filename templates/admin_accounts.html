@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Admin — Konton{% endblock %}
+
+{% block head %}
+<style>
+  .stats-row { display: flex; gap: 16px; margin-bottom: 32px; }
+  .stat-box {
+    background: var(--light-bg); border-radius: var(--radius); padding: 16px 24px;
+    text-align: center; flex: 1;
+  }
+  .stat-box .num { font-size: 2rem; font-weight: 900; color: var(--primary); }
+  .stat-box .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { text-align: left; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+       letter-spacing: 0.08em; color: var(--muted); padding: 8px 12px;
+       border-bottom: 2px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .api-key { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--primary);
+             background: var(--light-bg); padding: 2px 6px; border-radius: 4px; }
+  .phone { font-family: ui-monospace, monospace; font-size: 0.85rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container" style="max-width: 900px;">
+    <h1 style="margin-bottom: 8px;">Admin — Konton</h1>
+    <p style="color: var(--muted); margin-bottom: 32px;">Översikt över alla registrerade konton</p>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="num">{{ accounts | length }}</div>
+        <div class="label">Konton</div>
+      </div>
+      <div class="stat-box">
+        <div class="num">{{ stats.total }}</div>
+        <div class="label">Verifieringar</div>
+      </div>
+      <div class="stat-box">
+        <div class="num">{{ stats.verified }}</div>
+        <div class="label">Slutförda</div>
+      </div>
+      <div class="stat-box">
+        <div class="num">{{ stats.cached }}</div>
+        <div class="label">Cachade nummer</div>
+      </div>
+    </div>
+
+    {% if accounts %}
+    <table>
+      <thead>
+        <tr>
+          <th>Namn</th>
+          <th>Telefon</th>
+          <th>E-post</th>
+          <th>API-nyckel</th>
+          <th>Skapad</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in accounts %}
+        <tr>
+          <td><strong>{{ a.name }}</strong></td>
+          <td class="phone">{{ a.phone }}</td>
+          <td>{{ a.email or '—' }}</td>
+          <td><span class="api-key">{{ a.api_key[:12] }}...</span></td>
+          <td>{{ a.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--muted); text-align: center; padding: 40px 0;">Inga konton ännu</p>
+    {% endif %}
+
+  </div>
+</section>
+{% endblock %}

@@ -8,7 +8,7 @@
 
     <!-- Sidebar -->
     <aside class="docs-sidebar">
-      <div class="sidebar-heading">Komma igang</div>
+      <div class="sidebar-heading">Komma igång</div>
       <ul>
         <li><a href="#intro">Introduktion</a></li>
         <li><a href="#auth">Autentisering</a></li>
@@ -32,22 +32,22 @@
     <main class="docs-content">
 
       <h1 style="margin-bottom:8px;">Dokumentation</h1>
-      <p style="color:var(--muted); margin-bottom: 40px;">SMS-verifierings-API for felai.se</p>
+      <p style="color:var(--muted); margin-bottom: 40px;">SMS-verifierings-API för felai.se</p>
 
       <!-- Intro -->
       <h2 id="intro">Introduktion</h2>
       <p>
-        felai.se tillhandahaller ett enkelt REST-API for att verifiera anvandares telefonnummer
-        via SMS. Flodet ar:
+        felai.se tillhandahåller ett enkelt REST-API för att verifiera användares telefonnummer
+        via SMS. Flödet är:
       </p>
       <ol style="padding-left: 1.5em; margin-bottom: 1rem;">
         <li>Du skapar en verifiering med ett POST-anrop.</li>
-        <li>Du visar den returnerade <code>verify_url</code> (eller QR-koden) for anvandaren.</li>
-        <li>Anvandaren skickar SMS-koden till det angivna numret.</li>
-        <li>Verifieringen markas som <code>verified</code> och du far telefonnumret.</li>
+        <li>Du visar den returnerade <code>verify_url</code> (eller QR-koden) för användaren.</li>
+        <li>Användaren skickar SMS-koden till det angivna numret.</li>
+        <li>Verifieringen markeras som <code>verified</code> och du får telefonnumret.</li>
       </ol>
       <p>
-        Verifierade nummer cachas i 90 dagar. Du kan sla upp ett nummer igen med
+        Verifierade nummer cachas i 90 dagar. Du kan slå upp ett nummer igen med
         <code>GET /api/lookup/{phone}</code> utan att skicka nytt SMS.
       </p>
 
@@ -59,18 +59,18 @@
       </p>
       <pre><code>Authorization: Bearer DIN_API_NYCKEL</code></pre>
       <p>
-        Hitta din API-nyckel pa <a href="/account">kontosidan</a>.
+        Hitta din API-nyckel på <a href="/account">kontosidan</a>.
         Anrop utan giltig token returnerar <code>401 Unauthorized</code>.
       </p>
 
       <!-- Base URL -->
       <h2 id="base-url">Bas-URL</h2>
       <pre><code>https://felai.se</code></pre>
-      <p>Alla endpoint-sökvägar nedan ar relativa till denna bas-URL.</p>
+      <p>Alla endpoint-sökvägar nedan är relativa till denna bas-URL.</p>
 
       <!-- POST /api/verify -->
       <h2 id="verify">POST /api/verify</h2>
-      <p>Skapar en ny verifieringsbegaran.</p>
+      <p>Skapar en ny verifieringsbegäran.</p>
 
       <div class="endpoint-header">
         <span class="method method-post">POST</span>
@@ -84,7 +84,7 @@
             <tr>
               <th>Parameter</th>
               <th>Typ</th>
-              <th>Kravs</th>
+              <th>Krävs</th>
               <th>Beskrivning</th>
             </tr>
           </thead>
@@ -92,16 +92,16 @@
             <tr>
               <td><code>name</code></td>
               <td>string</td>
-              <td><span class="required-badge">Kravs</span></td>
-              <td>Anvandarnamnett att koppla till verifieringen. Visas pa verifieringssidan.</td>
+              <td><span class="required-badge">Krävs</span></td>
+              <td>Användarnamnet att koppla till verifieringen. Visas på verifieringssidan.</td>
             </tr>
             <tr>
               <td><code>phone</code></td>
               <td>string</td>
               <td><span class="optional-badge">Valfri</span></td>
               <td>
-                Forväntat telefonnummer (t.ex. <code>+46701234567</code>).
-                Om utelämnat tas numret fran inkommande SMS.
+                Förväntat telefonnummer (t.ex. <code>+46701234567</code>).
+                Om utelämnat tas numret från inkommande SMS.
                 Stöder format <code>07XXXXXXXX</code> (konverteras till <code>+46</code>).
               </td>
             </tr>
@@ -109,7 +109,7 @@
               <td><code>callback_url</code></td>
               <td>string</td>
               <td><span class="optional-badge">Valfri</span></td>
-              <td>URL som kallas med POST-anrop (JSON) nar verifieringen lyckas.</td>
+              <td>URL som kallas med POST-anrop (JSON) när verifieringen lyckas.</td>
             </tr>
           </tbody>
         </table>
@@ -133,7 +133,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Falt</th><th>Typ</th><th>Beskrivning</th></tr>
+            <tr><th>Fält</th><th>Typ</th><th>Beskrivning</th></tr>
           </thead>
           <tbody>
             <tr>
@@ -146,11 +146,11 @@
             </tr>
             <tr>
               <td><code>verify_url</code></td><td>string</td>
-              <td>URL att visa for anvandaren (eller generera QR-kod fran).</td>
+              <td>URL att visa för användaren (eller generera QR-kod från).</td>
             </tr>
             <tr>
               <td><code>code</code></td><td>string</td>
-              <td>SMS-koden som anvandaren ska skicka.</td>
+              <td>SMS-koden som användaren ska skicka.</td>
             </tr>
             <tr>
               <td><code>sms_number</code></td><td>string</td>
@@ -174,7 +174,7 @@
 
       <!-- GET /api/verify/:id -->
       <h2 id="status">GET /api/verify/{id}</h2>
-      <p>Hamtar aktuell status for en verifiering.</p>
+      <p>Hämtar aktuell status för en verifiering.</p>
 
       <div class="endpoint-header">
         <span class="method method-get">GET</span>
@@ -183,17 +183,17 @@
 
       <h3>cURL-exempel</h3>
       <div class="code-header">
-        <span>Hamta status</span>
+        <span>Hämta status</span>
         <span>cURL</span>
       </div>
       <pre><code>curl https://felai.se/api/verify/a3f8c2d1e4b59f02 \
   -H "Authorization: Bearer DIN_API_NYCKEL"</code></pre>
 
-      <h3>Svarsfalt</h3>
+      <h3>Svarsfält</h3>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Falt</th><th>Typ</th><th>Beskrivning</th></tr>
+            <tr><th>Fält</th><th>Typ</th><th>Beskrivning</th></tr>
           </thead>
           <tbody>
             <tr>
@@ -203,14 +203,14 @@
             <tr>
               <td><code>status</code></td><td>string</td>
               <td>
-                <code>"pending"</code> — vantar pa SMS<br>
+                <code>"pending"</code> — väntar på SMS<br>
                 <code>"verified"</code> — verifieringen lyckades<br>
                 <code>"expired"</code> — koden gick ut (10 minuter)
               </td>
             </tr>
             <tr>
               <td><code>name</code></td><td>string</td>
-              <td>Anvandarnamnett som angavs vid skapandet.</td>
+              <td>Användarnamnet som angavs vid skapandet.</td>
             </tr>
             <tr>
               <td><code>phone</code></td><td>string</td>
@@ -218,7 +218,7 @@
             </tr>
             <tr>
               <td><code>verified_at</code></td><td>string / null</td>
-              <td>Tidsstampel nar verifieringen skedde (ISO 8601), eller <code>null</code>.</td>
+              <td>Tidsstämpel när verifieringen skedde (ISO 8601), eller <code>null</code>.</td>
             </tr>
           </tbody>
         </table>
@@ -226,14 +226,14 @@
 
       <div class="notice">
         <strong>Polling:</strong> Det rekommenderas att polla var 2:a sekund under maximalt
-        15 minuter. Koden galler i 10 minuter; darefter returneras <code>"expired"</code>.
+        15 minuter. Koden gäller i 10 minuter; därefter returneras <code>"expired"</code>.
       </div>
 
       <!-- POST /sms/incoming -->
       <h2 id="webhook">POST /sms/incoming</h2>
       <p>
-        Denna endpoint kallas av <strong>46elks</strong> nar ett inkommande SMS tas emot
-        pa verifieringsnumret. Du behoever inte anropa denna endpoint sjalv.
+        Denna endpoint kallas av <strong>46elks</strong> när ett inkommande SMS tas emot
+        på verifieringsnumret. Du behöver inte anropa denna endpoint själv.
       </p>
 
       <div class="endpoint-header">
@@ -246,7 +246,7 @@
         felai.se matchar koden mot pågående verifieringar och uppdaterar statusen.
       </p>
 
-      <h3>Parametrar fran 46elks</h3>
+      <h3>Parametrar från 46elks</h3>
       <div class="table-wrap">
         <table>
           <thead>
@@ -255,7 +255,7 @@
           <tbody>
             <tr>
               <td><code>from</code></td><td>string</td>
-              <td>Avsandarens telefonnummer (t.ex. <code>+46701234567</code>).</td>
+              <td>Avsändarens telefonnummer (t.ex. <code>+46701234567</code>).</td>
             </tr>
             <tr>
               <td><code>message</code></td><td>string</td>
@@ -272,8 +272,8 @@
       <!-- GET /api/lookup -->
       <h2 id="lookup">GET /api/lookup/{phone}</h2>
       <p>
-        Slar upp ett telefonnummer i cachen av verifierade nummer.
-        Returnerar namn och verifieringstidpunkt om numret ar cachat (inom 90 dagar).
+        Slår upp ett telefonnummer i cachen av verifierade nummer.
+        Returnerar namn och verifieringstidpunkt om numret är cachat (inom 90 dagar).
       </p>
 
       <div class="endpoint-header">
@@ -283,22 +283,22 @@
 
       <div class="notice">
         Telefonnumret i URL:en kodas automatiskt (t.ex. <code>%2B46701234567</code>).
-        Du kan ocksa anvanda format <code>07XXXXXXXX</code> — det konverteras till <code>+46</code>.
+        Du kan också använda format <code>07XXXXXXXX</code> — det konverteras till <code>+46</code>.
       </div>
 
       <h3>cURL-exempel</h3>
       <div class="code-header">
-        <span>Sla upp telefonnummer</span>
+        <span>Slå upp telefonnummer</span>
         <span>cURL</span>
       </div>
       <pre><code>curl "https://felai.se/api/lookup/%2B46701234567" \
   -H "Authorization: Bearer DIN_API_NYCKEL"</code></pre>
 
-      <h3>Svarsfalt</h3>
+      <h3>Svarsfält</h3>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Falt</th><th>Typ</th><th>Beskrivning</th></tr>
+            <tr><th>Fält</th><th>Typ</th><th>Beskrivning</th></tr>
           </thead>
           <tbody>
             <tr>
@@ -307,15 +307,15 @@
             </tr>
             <tr>
               <td><code>name</code></td><td>string</td>
-              <td>Senast anvanda anvandarnamnett for detta nummer.</td>
+              <td>Senast använda användarnamnet för detta nummer.</td>
             </tr>
             <tr>
               <td><code>verified_at</code></td><td>string</td>
-              <td>Tidsstampel nar verifieringen gjordes.</td>
+              <td>Tidsstämpel när verifieringen gjordes.</td>
             </tr>
             <tr>
               <td><code>expires_at</code></td><td>string</td>
-              <td>Nar cache-posten upphör att galla (90 dagar efter verifiering).</td>
+              <td>När cache-posten upphör att gälla (90 dagar efter verifiering).</td>
             </tr>
           </tbody>
         </table>
@@ -375,7 +375,7 @@ data = resp.json()
 print(f"Visa denna URL: {data['verify_url']}")
 vid = data["id"]
 
-# Polla tills verifierad eller utgangen
+# Polla tills verifierad eller utgången
 for _ in range(150):   # max 5 min
     time.sleep(2)
     status = requests.get(f"{BASE}/api/verify/{vid}", headers=HEADERS).json()

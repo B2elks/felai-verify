@@ -8,20 +8,27 @@ from threading import Thread
 import requests as http_requests
 import qrcode
 import qrcode.image.svg
-from flask import Flask, request, jsonify, render_template, abort
+from flask import Flask, request, jsonify, render_template, abort, redirect, session, url_for
 
 from config import (
     ELKS_NUMBER, VERIFY_SECRET, CODE_ALPHABET, CODE_LENGTH,
-    CODE_EXPIRY_MINUTES, BASE_URL,
+    CODE_EXPIRY_MINUTES, BASE_URL, SESSION_SECRET,
 )
 from database import (
     init_db, create_verification, get_verification,
     find_pending_by_code, mark_verified, upsert_known_number, lookup_number,
-    get_stats,
+    get_stats, create_account, get_account, get_account_by_phone,
+    get_account_by_api_key, get_account_stats, get_all_accounts,
 )
 
+from datetime import timedelta as td
+
 app = Flask(__name__)
+app.secret_key = SESSION_SECRET
+app.permanent_session_lifetime = td(days=30)
 logger = logging.getLogger(__name__)
+
+init_db()
 
 
 def generate_code():
@@ -45,9 +52,21 @@ def format_phone_display(phone):
 
 def check_auth():
     auth = request.headers.get("Authorization", "")
-    if auth == f"Bearer {VERIFY_SECRET}":
+    if not auth.startswith("Bearer "):
+        return False
+    token = auth[7:]
+    if token == VERIFY_SECRET:
+        return True
+    if get_account_by_api_key(token):
         return True
     return False
+
+
+def get_logged_in_account():
+    account_id = session.get("account_id")
+    if not account_id:
+        return None
+    return get_account(account_id)
 
 
 def send_callback(url, data):
@@ -201,10 +220,93 @@ def docs():
     return render_template("docs.html")
 
 
+@app.route("/signup", methods=["GET"])
+def signup_page():
+    if get_logged_in_account():
+        return redirect("/account")
+    return render_template("signup.html", secret=VERIFY_SECRET, elks_number=ELKS_NUMBER)
+
+
+@app.route("/api/signup", methods=["POST"])
+def api_signup():
+    data = request.get_json() or {}
+    vid = data.get("verify_id", "")
+    name = data.get("name", "").strip()
+    email = data.get("email", "").strip()
+
+    if not vid or not name:
+        return jsonify({"error": "Namn och verifiering krävs"}), 400
+
+    v = get_verification(vid)
+    if not v or v["status"] != "verified":
+        return jsonify({"error": "Verifieringen är inte klar"}), 400
+
+    phone = v["phone"]
+    if not phone:
+        return jsonify({"error": "Telefonnummer saknas"}), 400
+
+    existing = get_account_by_phone(phone)
+    if existing:
+        return jsonify({"error": "Det finns redan ett konto med detta nummer", "existing": True}), 409
+
+    acc = create_account(name, email, phone)
+    session["account_id"] = acc["id"]
+    session.permanent = True
+    return jsonify({"ok": True, "account_id": acc["id"]})
+
+
+@app.route("/login", methods=["GET"])
+def login_page():
+    if get_logged_in_account():
+        return redirect("/account")
+    return render_template("login.html", secret=VERIFY_SECRET, elks_number=ELKS_NUMBER)
+
+
+@app.route("/api/login", methods=["POST"])
+def api_login():
+    data = request.get_json() or {}
+    vid = data.get("verify_id", "")
+
+    if not vid:
+        return jsonify({"error": "Verifiering krävs"}), 400
+
+    v = get_verification(vid)
+    if not v or v["status"] != "verified":
+        return jsonify({"error": "Verifieringen är inte klar"}), 400
+
+    phone = v["phone"]
+    if not phone:
+        return jsonify({"error": "Telefonnummer saknas"}), 400
+
+    acc = get_account_by_phone(phone)
+    if not acc:
+        return jsonify({"error": "Inget konto hittades", "no_account": True}), 404
+
+    session["account_id"] = acc["id"]
+    session.permanent = True
+    return jsonify({"ok": True, "account_id": acc["id"]})
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect("/")
+
+
 @app.route("/account")
 def account():
+    acc = get_logged_in_account()
+    if not acc:
+        return redirect("/login")
+    stats = get_account_stats(acc["id"])
+    return render_template("account.html", account=acc, stats=stats)
+
+
+@app.route("/admin/accounts")
+def admin_accounts():
+    accounts = get_all_accounts()
     stats = get_stats()
-    return render_template("account.html", verify_secret=VERIFY_SECRET, stats=stats)
+    return render_template("admin_accounts.html", accounts=accounts, stats=stats)
 
 
 @app.route("/")

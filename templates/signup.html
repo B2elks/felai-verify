@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Skapa konto — felai.se{% endblock %}
+
+{% block head %}
+<style>
+  .auth-section { padding: 64px 0 80px; }
+  .auth-card {
+    max-width: 480px; margin: 0 auto;
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px 32px;
+    box-shadow: 0 4px 24px rgba(17, 12, 69, 0.07);
+  }
+  .auth-card h2 { text-align: center; margin-bottom: 8px; }
+  .auth-sub { text-align: center; color: var(--muted); margin-bottom: 32px; font-size: 0.95rem; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block; font-size: 0.8rem; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;
+  }
+  .form-group input {
+    width: 100%; padding: 12px 14px; background: var(--light-bg);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--body); font-size: 1rem; font-family: 'Lato', sans-serif; outline: none;
+  }
+  .form-group input:focus { border-color: var(--primary); }
+  .auth-btn {
+    width: 100%; padding: 14px; background: var(--primary); color: var(--white);
+    border: none; border-radius: var(--radius-pill); font-size: 1rem;
+    font-weight: 700; cursor: pointer; font-family: 'Lato', sans-serif;
+    transition: background 0.15s;
+  }
+  .auth-btn:hover { background: var(--primary-hover); }
+  .auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Verify step */
+  .verify-step { display: none; text-align: center; }
+  .qr-wrap {
+    background: var(--light-bg); border-radius: var(--radius);
+    padding: 20px; display: inline-block; margin-bottom: 16px;
+  }
+  .qr-wrap img { width: 200px; height: 200px; display: block; }
+  .sms-direct {
+    display: inline-block; padding: 12px 28px; background: var(--primary);
+    color: var(--white); border-radius: var(--radius-pill); text-decoration: none;
+    font-weight: 700; font-size: 0.95rem; margin-bottom: 20px;
+    transition: background 0.15s;
+  }
+  .sms-direct:hover { background: var(--primary-hover); color: var(--white); text-decoration: none; }
+  .manual-box {
+    background: var(--light-bg); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 20px;
+  }
+  .manual-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  .manual-code { font-size: 2rem; font-weight: 900; letter-spacing: 0.2em; color: var(--primary); }
+  .manual-phone { font-size: 1rem; margin-top: 4px; }
+  .status-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .switch-link { text-align: center; margin-top: 20px; font-size: 0.9rem; color: var(--muted); }
+  .switch-link a { color: var(--primary); text-decoration: none; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container">
+    <div class="auth-card">
+
+      <!-- Step 1: Name + Email -->
+      <div id="step-form">
+        <h2>Skapa konto</h2>
+        <p class="auth-sub">Verifiera dig med SMS för att få din API-nyckel</p>
+
+        <div class="form-group">
+          <label>Namn</label>
+          <input type="text" id="name" placeholder="Ditt namn">
+        </div>
+        <div class="form-group">
+          <label>E-post (valfritt)</label>
+          <input type="email" id="email" placeholder="din@email.se">
+        </div>
+        <button class="auth-btn" id="next-btn" onclick="startVerify()">Fortsätt</button>
+
+        <div class="switch-link">
+          Har redan konto? <a href="/login">Logga in</a>
+        </div>
+      </div>
+
+      <!-- Step 2: QR verification -->
+      <div id="step-verify" class="verify-step">
+        <h2>Verifiera ditt nummer</h2>
+        <p class="auth-sub">Skanna QR-koden eller tryck på knappen</p>
+
+        <div class="qr-wrap">
+          <img id="v-qr" src="" alt="QR-kod">
+        </div>
+
+        <div>
+          <a id="v-sms-link" class="sms-direct" href="">Skicka SMS direkt</a>
+        </div>
+
+        <div class="manual-box">
+          <div class="manual-label">Eller skicka manuellt</div>
+          <div class="manual-code" id="v-code"></div>
+          <div class="manual-phone">till <span id="v-number"></span></div>
+        </div>
+
+        <div class="status-row">
+          <span class="spinner" id="v-spinner"></span>
+          <span class="badge badge-blue" id="v-status">Väntar på SMS...</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<script>
+  var verifyId = null;
+  var pollInterval = null;
+
+  function startVerify() {
+    var name = document.getElementById('name').value.trim();
+    if (!name) { alert('Fyll i ditt namn'); return; }
+
+    var btn = document.getElementById('next-btn');
+    btn.disabled = true;
+    btn.textContent = 'Skapar verifiering...';
+
+    fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer {{ secret }}', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { alert(data.error); btn.disabled = false; btn.textContent = 'Fortsätt'; return; }
+
+      verifyId = data.id;
+      var smsUri = 'sms:' + data.sms_number + '?body=' + data.code;
+      document.getElementById('v-qr').src = '/api/qr?text=' + encodeURIComponent(smsUri);
+      document.getElementById('v-code').textContent = data.code;
+      document.getElementById('v-number').textContent = data.sms_number;
+      document.getElementById('v-sms-link').href = smsUri;
+
+      document.getElementById('step-form').style.display = 'none';
+      document.getElementById('step-verify').style.display = 'block';
+
+      pollInterval = setInterval(pollVerify, 2000);
+    });
+  }
+
+  function pollVerify() {
+    fetch('/api/verify/' + verifyId)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.status === 'verified') {
+          clearInterval(pollInterval);
+          document.getElementById('v-status').textContent = 'Verifierad! Skapar konto...';
+          document.getElementById('v-status').className = 'badge badge-green';
+          document.getElementById('v-spinner').style.display = 'none';
+          createAccount();
+        } else if (data.status === 'expired') {
+          clearInterval(pollInterval);
+          document.getElementById('v-status').textContent = 'Utgången — ladda om och försök igen';
+          document.getElementById('v-status').className = 'badge badge-red';
+          document.getElementById('v-spinner').style.display = 'none';
+        }
+      });
+  }
+
+  function createAccount() {
+    var name = document.getElementById('name').value.trim();
+    var email = document.getElementById('email').value.trim();
+
+    fetch('/api/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verify_id: verifyId, name: name, email: email })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        window.location.href = '/account';
+      } else if (data.existing) {
+        window.location.href = '/login';
+      } else {
+        alert(data.error || 'Något gick fel');
+      }
+    });
+  }
+</script>
+{% endblock %}

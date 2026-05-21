@@ -18,7 +18,11 @@
       <ul class="nav-links">
         <li><a href="/docs">Dokumentation</a></li>
         <li><a href="/demo">Testa</a></li>
-        <li><a href="/account" class="btn-nav-cta">Konto</a></li>
+        {% if session.get('account_id') %}
+        <li><a href="/account" class="btn-nav-cta">Mitt konto</a></li>
+        {% else %}
+        <li><a href="/signup" class="btn-nav-cta">Skapa konto</a></li>
+        {% endif %}
       </ul>
     </div>
   </nav>

@@ -129,7 +129,7 @@
 
     <div class="status-box status-pending" id="status-box">
       <span class="spinner" id="spinner"></span>
-      <span id="status-text">Vantar pa SMS...</span>
+      <span id="status-text">Väntar på SMS...</span>
     </div>
   </div>
 
@@ -156,7 +156,7 @@
             done = true;
             box.className = 'status-box status-expired';
             spinner.style.display = 'none';
-            text.textContent = 'Verifieringen har gatt ut';
+            text.textContent = 'Verifieringen har gått ut';
             content.style.display = 'none';
           }
         })
@@ -172,7 +172,7 @@
     {% elif verification.status == 'expired' %}
       document.getElementById('status-box').className = 'status-box status-expired';
       document.getElementById('spinner').style.display = 'none';
-      document.getElementById('status-text').textContent = 'Verifieringen har gatt ut';
+      document.getElementById('status-text').textContent = 'Verifieringen har gått ut';
       document.getElementById('pending-content').style.display = 'none';
       done = true;
     {% else %}

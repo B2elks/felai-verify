@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Logga in — felai.se{% endblock %}
+
+{% block head %}
+<style>
+  .auth-section { padding: 64px 0 80px; }
+  .auth-card {
+    max-width: 480px; margin: 0 auto;
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 40px 32px;
+    box-shadow: 0 4px 24px rgba(17, 12, 69, 0.07);
+    text-align: center;
+  }
+  .auth-card h2 { margin-bottom: 8px; }
+  .auth-sub { color: var(--muted); margin-bottom: 32px; font-size: 0.95rem; }
+  .qr-wrap {
+    background: var(--light-bg); border-radius: var(--radius);
+    padding: 20px; display: inline-block; margin-bottom: 16px;
+  }
+  .qr-wrap img { width: 200px; height: 200px; display: block; }
+  .sms-direct {
+    display: inline-block; padding: 12px 28px; background: var(--primary);
+    color: var(--white); border-radius: var(--radius-pill); text-decoration: none;
+    font-weight: 700; font-size: 0.95rem; margin-bottom: 20px;
+    transition: background 0.15s;
+  }
+  .sms-direct:hover { background: var(--primary-hover); color: var(--white); text-decoration: none; }
+  .manual-box {
+    background: var(--light-bg); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 20px;
+  }
+  .manual-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  .manual-code { font-size: 2rem; font-weight: 900; letter-spacing: 0.2em; color: var(--primary); }
+  .manual-phone { font-size: 1rem; margin-top: 4px; }
+  .status-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 20px; }
+  .error-msg { display: none; color: var(--red, #ef4444); margin-top: 16px; font-size: 0.9rem; }
+  .error-msg a { color: var(--primary); font-weight: 600; text-decoration: none; }
+  .switch-link { margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
+  .switch-link a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  .loading-msg { color: var(--muted); font-size: 1rem; padding: 20px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container">
+    <div class="auth-card">
+
+      <h2>Logga in</h2>
+      <p class="auth-sub">Skicka ett SMS för att logga in på ditt konto</p>
+
+      <div id="loading" class="loading-msg">
+        <span class="spinner"></span> Genererar verifiering...
+      </div>
+
+      <div id="verify-content" style="display:none;">
+        <div class="qr-wrap">
+          <img id="v-qr" src="" alt="QR-kod">
+        </div>
+
+        <div>
+          <a id="v-sms-link" class="sms-direct" href="">Skicka SMS direkt</a>
+        </div>
+
+        <div class="manual-box">
+          <div class="manual-label">Eller skicka manuellt</div>
+          <div class="manual-code" id="v-code"></div>
+          <div class="manual-phone">till <span id="v-number"></span></div>
+        </div>
+
+        <div class="status-row">
+          <span class="spinner" id="v-spinner"></span>
+          <span class="badge badge-blue" id="v-status">Väntar på SMS...</span>
+        </div>
+
+        <div id="error-msg" class="error-msg"></div>
+      </div>
+
+      <div class="switch-link">
+        Inget konto? <a href="/signup">Skapa konto</a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<script>
+  var verifyId = null;
+  var pollInterval = null;
+
+  function init() {
+    fetch('/api/verify', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer {{ secret }}', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Login' })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.error) { document.getElementById('loading').textContent = 'Fel: ' + data.error; return; }
+
+      verifyId = data.id;
+      var smsUri = 'sms:' + data.sms_number + '?body=' + data.code;
+      document.getElementById('v-qr').src = '/api/qr?text=' + encodeURIComponent(smsUri);
+      document.getElementById('v-code').textContent = data.code;
+      document.getElementById('v-number').textContent = data.sms_number;
+      document.getElementById('v-sms-link').href = smsUri;
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('verify-content').style.display = 'block';
+
+      pollInterval = setInterval(pollVerify, 2000);
+    });
+  }
+
+  function pollVerify() {
+    fetch('/api/verify/' + verifyId)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.status === 'verified') {
+          clearInterval(pollInterval);
+          document.getElementById('v-status').textContent = 'Verifierad! Loggar in...';
+          document.getElementById('v-status').className = 'badge badge-green';
+          document.getElementById('v-spinner').style.display = 'none';
+          doLogin();
+        } else if (data.status === 'expired') {
+          clearInterval(pollInterval);
+          document.getElementById('v-status').textContent = 'Utgången';
+          document.getElementById('v-status').className = 'badge badge-red';
+          document.getElementById('v-spinner').style.display = 'none';
+        }
+      });
+  }
+
+  function doLogin() {
+    fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verify_id: verifyId })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        window.location.href = '/account';
+      } else if (data.no_account) {
+        var err = document.getElementById('error-msg');
+        err.innerHTML = 'Inget konto hittades med detta nummer. <a href="/signup">Skapa konto</a>';
+        err.style.display = 'block';
+        document.getElementById('v-status').textContent = 'Inget konto';
+        document.getElementById('v-status').className = 'badge badge-red';
+      } else {
+        alert(data.error || 'Något gick fel');
+      }
+    });
+  }
+
+  init();
+</script>
+{% endblock %}
